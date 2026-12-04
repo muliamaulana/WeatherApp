@@ -1,14 +1,18 @@
 package com.muliamaulana.weatherapp.ios
 
 import com.muliamaulana.weatherapp.data.network.NetworkException
+import com.muliamaulana.weatherapp.domain.model.Location
 import com.muliamaulana.weatherapp.domain.model.Weather
+import com.muliamaulana.weatherapp.domain.repository.LocationRepository
 import com.muliamaulana.weatherapp.domain.repository.WeatherRepository
 import com.muliamaulana.weatherapp.domain.usecase.GetWeatherUseCase
+import com.muliamaulana.weatherapp.domain.usecase.SearchLocationUseCase
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class WeatherServiceTest {
 
@@ -26,6 +30,40 @@ class WeatherServiceTest {
         }
     }
 
+    private class FakeLocationRepository(
+        private val result: Result<List<Location>>
+    ) : LocationRepository {
+        val queries = mutableListOf<String>()
+
+        override suspend fun searchLocation(
+            query: String
+        ): Result<List<Location>> {
+            queries += query
+            return result
+        }
+    }
+
+    private val medan = Location(
+        id = 1214520,
+        name = "Kota Medan",
+        country = "Indonesia",
+        adminArea = "Sumatera Utara",
+        latitude = 3.58333,
+        longitude = 98.66667
+    )
+
+    private fun createService(
+        weatherRepository: WeatherRepository = FakeWeatherRepository(
+            Result.failure(IllegalStateException("not used"))
+        ),
+        locationRepository: LocationRepository = FakeLocationRepository(
+            Result.success(emptyList())
+        )
+    ) = WeatherService(
+        getWeatherUseCase = GetWeatherUseCase(weatherRepository),
+        searchLocationUseCase = SearchLocationUseCase(locationRepository)
+    )
+
     @Test
     fun `getWeather returns the weather on success`() = runTest {
         val weather = Weather(
@@ -35,7 +73,7 @@ class WeatherServiceTest {
             weatherCode = 1
         )
         val repository = FakeWeatherRepository(Result.success(weather))
-        val service = WeatherService(GetWeatherUseCase(repository))
+        val service = createService(weatherRepository = repository)
 
         val result = service.getWeather(
             latitude = -6.2088,
@@ -50,13 +88,48 @@ class WeatherServiceTest {
     fun `getWeather throws the error from the repository`() = runTest {
         val error = NetworkException(IOException("Unable to resolve host"))
         val repository = FakeWeatherRepository(Result.failure(error))
-        val service = WeatherService(GetWeatherUseCase(repository))
+        val service = createService(weatherRepository = repository)
 
         val thrown = assertFailsWith<NetworkException> {
             service.getWeather(
                 latitude = -6.2088,
                 longitude = 106.8456
             )
+        }
+
+        assertEquals(error.message, thrown.message)
+    }
+
+    @Test
+    fun `searchLocation returns the locations on success`() = runTest {
+        val repository = FakeLocationRepository(Result.success(listOf(medan)))
+        val service = createService(locationRepository = repository)
+
+        val result = service.searchLocation(" Medan ")
+
+        assertEquals(listOf(medan), result)
+        assertEquals(listOf("Medan"), repository.queries)
+    }
+
+    @Test
+    fun `searchLocation skips the request for a short query`() = runTest {
+        val repository = FakeLocationRepository(Result.success(listOf(medan)))
+        val service = createService(locationRepository = repository)
+
+        val result = service.searchLocation("M")
+
+        assertTrue(result.isEmpty())
+        assertTrue(repository.queries.isEmpty())
+    }
+
+    @Test
+    fun `searchLocation throws the error from the repository`() = runTest {
+        val error = NetworkException(IOException("Unable to resolve host"))
+        val repository = FakeLocationRepository(Result.failure(error))
+        val service = createService(locationRepository = repository)
+
+        val thrown = assertFailsWith<NetworkException> {
+            service.searchLocation("Medan")
         }
 
         assertEquals(error.message, thrown.message)

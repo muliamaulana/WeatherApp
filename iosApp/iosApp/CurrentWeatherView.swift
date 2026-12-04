@@ -3,6 +3,7 @@ import SharedLogic
 
 struct CurrentWeatherView: View {
     @ObservedObject var observable: WeatherObservable
+    @State private var isSearchPresented = false
 
     var body: some View {
         ZStack {
@@ -26,6 +27,21 @@ struct CurrentWeatherView: View {
                 }
             }
         }
+        .overlay(alignment: .topTrailing) {
+            Button {
+                observable.clearSearch()
+                isSearchPresented = true
+            } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(16)
+            }
+            .accessibilityLabel("Cari kota")
+        }
+        .sheet(isPresented: $isSearchPresented) {
+            SearchLocationView(observable: observable)
+        }
         .task {
             await observable.loadWeather()
         }
@@ -35,7 +51,8 @@ struct CurrentWeatherView: View {
 #Preview {
     CurrentWeatherView(
         observable: WeatherObservable(
-            service: WeatherService.companion.create()
+            service: WeatherService.companion.create(),
+            lastLocationStore: UserDefaultsLastLocationStore()
         )
     )
 }
