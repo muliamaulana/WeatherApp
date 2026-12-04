@@ -1,43 +1,55 @@
 import SwiftUI
 import SharedLogic
 
+enum WeatherRoute: Hashable {
+    case forecast
+}
+
 struct CurrentWeatherView: View {
     @ObservedObject var observable: WeatherObservable
+    @State private var path: [WeatherRoute] = []
     @State private var isSearchPresented = false
 
     var body: some View {
-        ZStack {
-            WeatherBackground()
+        NavigationStack(path: $path) {
+            ZStack {
+                WeatherBackground()
 
-            switch observable.state {
-            case .loading:
-                LoadingView()
+                switch observable.state {
+                case .loading:
+                    LoadingView()
 
-            case .success(let weather, let locationName):
-                WeatherContentView(
-                    weather: weather,
-                    locationName: locationName
-                )
+                case .success(let weather, let locationName):
+                    WeatherContentView(
+                        weather: weather,
+                        locationName: locationName
+                    )
 
-            case .error(let message):
-                ErrorView(message: message) {
-                    Task {
-                        await observable.loadWeather()
+                case .error(let message):
+                    ErrorView(message: message) {
+                        Task {
+                            await observable.loadWeather()
+                        }
                     }
                 }
             }
-        }
-        .overlay(alignment: .topTrailing) {
-            Button {
-                observable.clearSearch()
-                isSearchPresented = true
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(16)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        observable.clearSearch()
+                        isSearchPresented = true
+                    } label: {
+                        Image(systemName: "magnifyingglass")
+                    }
+                    .accessibilityLabel("Cari kota")
+                }
             }
-            .accessibilityLabel("Cari kota")
+            .navigationDestination(for: WeatherRoute.self) { route in
+                switch route {
+                case .forecast:
+                    ForecastDetailView(observable: observable)
+                }
+            }
         }
         .sheet(isPresented: $isSearchPresented) {
             SearchLocationView(observable: observable)

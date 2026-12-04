@@ -7,9 +7,9 @@ struct WeatherInfoCard: View {
     var body: some View {
         VStack(spacing: 8) {
             Text(title)
-                .font(.system(size: 13))
+                .font(.footnote)
             Text(value)
-                .font(.system(size: 18, weight: .bold))
+                .font(.headline)
         }
         .foregroundStyle(.white)
         .multilineTextAlignment(.center)

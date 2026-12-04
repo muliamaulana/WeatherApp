@@ -30,3 +30,10 @@ fun formatForecastDate(date: String): String {
         LocalDate.parse(date)
     )
 }
+
+fun forecastDayLabel(
+    index: Int,
+    date: String
+): String {
+    return if (index == 0) "Hari ini" else formatForecastDate(date)
+}

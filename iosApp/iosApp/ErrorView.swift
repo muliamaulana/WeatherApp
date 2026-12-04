@@ -9,7 +9,7 @@ struct ErrorView: View {
             Text("🌧️")
                 .font(.system(size: 64))
             Text("Gagal memuat cuaca")
-                .font(.system(size: 22, weight: .bold))
+                .font(.title2.bold())
                 .padding(.top, 16)
             Text(message)
                 .multilineTextAlignment(.center)

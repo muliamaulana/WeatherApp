@@ -11,16 +11,26 @@ extension Color {
 }
 
 struct WeatherBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         LinearGradient(
-            colors: [
-                Color(hex: 0x1565C0),
-                Color(hex: 0x42A5F5),
-                Color(hex: 0x90CAF9)
-            ],
+            colors: colorScheme == .dark ? darkColors : lightColors,
             startPoint: .top,
             endPoint: .bottom
         )
         .ignoresSafeArea()
     }
+
+    private let lightColors = [
+        Color(hex: 0x1565C0),
+        Color(hex: 0x42A5F5),
+        Color(hex: 0x90CAF9)
+    ]
+
+    private let darkColors = [
+        Color(hex: 0x0D1B2A),
+        Color(hex: 0x1B263B),
+        Color(hex: 0x274060)
+    ]
 }
