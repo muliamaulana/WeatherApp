@@ -71,6 +71,31 @@ class WeatherViewModelTest {
     }
 
     @Test
+    fun `retry triggers reloading of weather`() = runTest(testDispatcher) {
+        val fakeWeather = Weather(
+            latitude = -6.2088,
+            longitude = 106.8456,
+            temperature = 29.0,
+            weatherCode = 0
+        )
+        val repository = FakeWeatherRepository(Result.failure(RuntimeException("Initial failure")))
+        val useCase = GetWeatherUseCase(repository)
+        val viewModel = WeatherViewModel(useCase)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertIs<WeatherUiState.Error>(viewModel.uiState.value)
+
+        // When repository now succeeds
+        repository.result = Result.success(fakeWeather)
+        viewModel.retry()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertIs<WeatherUiState.Success>(state)
+        assertEquals(fakeWeather, state.weather)
+    }
+
+    @Test
     fun `loadWeather with new coordinates updates state correctly`() = runTest(testDispatcher) {
         val fakeWeather = Weather(
             latitude = -7.2575,
@@ -119,7 +144,7 @@ class WeatherViewModelTest {
     }
 
     private class FakeWeatherRepository(
-        private val result: Result<Weather>
+        var result: Result<Weather>
     ) : WeatherRepository {
         override suspend fun getForecast(
             latitude: Double,

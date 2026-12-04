@@ -27,6 +27,13 @@ class WeatherViewModel(
         )
     }
 
+    fun retry() {
+        loadWeather(
+            latitude = -6.2088,
+            longitude = 106.8456
+        )
+    }
+
     fun loadWeather(
         latitude: Double,
         longitude: Double

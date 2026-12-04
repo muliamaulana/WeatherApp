@@ -8,6 +8,8 @@ fun ForecastResponse.toDomain(): Weather {
         latitude = latitude,
         longitude = longitude,
         temperature = current.temperature,
-        weatherCode = current.weatherCode
+        weatherCode = current.weatherCode,
+        humidity = current.relativeHumidity,
+        windSpeed = current.windSpeed
     )
 }

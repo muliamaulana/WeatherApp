@@ -4,22 +4,25 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.activity.viewModels
+import com.muliamaulana.weatherapp.presentation.WeatherViewModel
+import com.muliamaulana.weatherapp.presentation.WeatherViewModelFactory
+import com.muliamaulana.weatherapp.presentation.weather.WeatherRoute
 
 class MainActivity : ComponentActivity() {
+
+    private val weatherViewModel: WeatherViewModel by viewModels {
+        WeatherViewModelFactory.create()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
         setContent {
-            App()
+            WeatherRoute(
+                viewModel = weatherViewModel
+            )
         }
     }
-}
-
-@Preview
-@Composable
-fun AppAndroidPreview() {
-    App()
 }
