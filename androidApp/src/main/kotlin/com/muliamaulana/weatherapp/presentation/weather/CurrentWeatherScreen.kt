@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,6 +57,8 @@ fun CurrentWeatherScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val focusManager = LocalFocusManager.current
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -97,7 +100,10 @@ fun CurrentWeatherScreen(
             )
             LocationSearchResults(
                 state = searchState,
-                onLocationSelected = onLocationSelected,
+                onLocationSelected = { location ->
+                    focusManager.clearFocus()
+                    onLocationSelected(location)
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         }
