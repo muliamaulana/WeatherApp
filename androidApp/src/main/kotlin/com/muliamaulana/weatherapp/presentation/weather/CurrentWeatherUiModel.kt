@@ -10,7 +10,7 @@ data class CurrentWeatherUiModel(
     val windSpeed: Double
 )
 
-fun Weather.toUiModel(locationName: String = "Jakarta"): CurrentWeatherUiModel {
+fun Weather.toUiModel(locationName: String): CurrentWeatherUiModel {
     return CurrentWeatherUiModel(
         locationName = locationName,
         temperature = temperature,

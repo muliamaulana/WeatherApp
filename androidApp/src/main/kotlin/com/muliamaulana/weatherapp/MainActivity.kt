@@ -12,7 +12,7 @@ import com.muliamaulana.weatherapp.presentation.weather.WeatherRoute
 class MainActivity : ComponentActivity() {
 
     private val weatherViewModel: WeatherViewModel by viewModels {
-        WeatherViewModelFactory.create()
+        WeatherViewModelFactory.create(applicationContext)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

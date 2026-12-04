@@ -1,8 +1,12 @@
 package com.muliamaulana.weatherapp.presentation
 
+import com.muliamaulana.weatherapp.data.local.LastLocationStore
+import com.muliamaulana.weatherapp.domain.model.Location
 import com.muliamaulana.weatherapp.domain.model.Weather
+import com.muliamaulana.weatherapp.domain.repository.LocationRepository
 import com.muliamaulana.weatherapp.domain.repository.WeatherRepository
 import com.muliamaulana.weatherapp.domain.usecase.GetWeatherUseCase
+import com.muliamaulana.weatherapp.domain.usecase.SearchLocationUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -16,15 +20,39 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WeatherViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
 
+    private val medan = Location(
+        id = 1214520,
+        name = "Kota Medan",
+        country = "Indonesia",
+        adminArea = "Sumatera Utara",
+        latitude = 3.58333,
+        longitude = 98.66667
+    )
+
+    private val fakeWeather = Weather(
+        latitude = -6.2088,
+        longitude = 106.8456,
+        temperature = 30.5,
+        weatherCode = 1
+    )
+
+    private lateinit var weatherRepository: FakeWeatherRepository
+    private lateinit var locationRepository: FakeLocationRepository
+    private lateinit var lastLocationStore: FakeLastLocationStore
+
     @Before
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
+        weatherRepository = FakeWeatherRepository(Result.success(fakeWeather))
+        locationRepository = FakeLocationRepository(Result.success(listOf(medan)))
+        lastLocationStore = FakeLastLocationStore()
     }
 
     @After
@@ -32,18 +60,17 @@ class WeatherViewModelTest {
         Dispatchers.resetMain()
     }
 
+    private fun createViewModel(): WeatherViewModel {
+        return WeatherViewModel(
+            getWeatherUseCase = GetWeatherUseCase(weatherRepository),
+            searchLocationUseCase = SearchLocationUseCase(locationRepository),
+            lastLocationStore = lastLocationStore
+        )
+    }
+
     @Test
     fun `init loads default weather for Jakarta successfully`() = runTest(testDispatcher) {
-        val fakeWeather = Weather(
-            latitude = -6.2088,
-            longitude = 106.8456,
-            temperature = 30.5,
-            weatherCode = 1
-        )
-        val repository = FakeWeatherRepository(Result.success(fakeWeather))
-        val useCase = GetWeatherUseCase(repository)
-
-        val viewModel = WeatherViewModel(useCase)
+        val viewModel = createViewModel()
 
         // Initial state before coroutine runs
         assertEquals(WeatherUiState.Loading, viewModel.uiState.value)
@@ -53,16 +80,29 @@ class WeatherViewModelTest {
         val state = viewModel.uiState.value
         assertIs<WeatherUiState.Success>(state)
         assertEquals(fakeWeather, state.weather)
+        assertEquals("Jakarta", state.locationName)
+        assertEquals(listOf(-6.2088 to 106.8456), weatherRepository.requests)
+    }
+
+    @Test
+    fun `init loads weather for the last saved location`() = runTest(testDispatcher) {
+        lastLocationStore.location = medan
+
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertIs<WeatherUiState.Success>(state)
+        assertEquals("Kota Medan", state.locationName)
+        assertEquals(listOf(3.58333 to 98.66667), weatherRepository.requests)
     }
 
     @Test
     fun `init emits Error state when usecase fails`() = runTest(testDispatcher) {
         val errorMessage = "Network timeout"
-        val repository = FakeWeatherRepository(Result.failure(RuntimeException(errorMessage)))
-        val useCase = GetWeatherUseCase(repository)
+        weatherRepository.result = Result.failure(RuntimeException(errorMessage))
 
-        val viewModel = WeatherViewModel(useCase)
-
+        val viewModel = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -72,21 +112,14 @@ class WeatherViewModelTest {
 
     @Test
     fun `retry triggers reloading of weather`() = runTest(testDispatcher) {
-        val fakeWeather = Weather(
-            latitude = -6.2088,
-            longitude = 106.8456,
-            temperature = 29.0,
-            weatherCode = 0
-        )
-        val repository = FakeWeatherRepository(Result.failure(RuntimeException("Initial failure")))
-        val useCase = GetWeatherUseCase(repository)
-        val viewModel = WeatherViewModel(useCase)
+        weatherRepository.result = Result.failure(RuntimeException("Initial failure"))
+        val viewModel = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertIs<WeatherUiState.Error>(viewModel.uiState.value)
 
         // When repository now succeeds
-        repository.result = Result.success(fakeWeather)
+        weatherRepository.result = Result.success(fakeWeather)
         viewModel.retry()
         testDispatcher.scheduler.advanceUntilIdle()
 
@@ -96,33 +129,100 @@ class WeatherViewModelTest {
     }
 
     @Test
-    fun `loadWeather with new coordinates updates state correctly`() = runTest(testDispatcher) {
-        val fakeWeather = Weather(
-            latitude = -7.2575,
-            longitude = 112.7521,
-            temperature = 28.0,
-            weatherCode = 2
-        )
-        val repository = FakeWeatherRepository(Result.success(fakeWeather))
-        val useCase = GetWeatherUseCase(repository)
-        val viewModel = WeatherViewModel(useCase)
+    fun `search waits for the debounce before calling the API`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        viewModel.loadWeather(-7.2575, 112.7521)
+        viewModel.onQueryChange("Med")
+        testDispatcher.scheduler.advanceTimeBy(200)
+        viewModel.onQueryChange("Meda")
+        testDispatcher.scheduler.advanceTimeBy(200)
+        viewModel.onQueryChange("Medan")
+        testDispatcher.scheduler.advanceTimeBy(WeatherViewModel.SEARCH_DEBOUNCE_MILLIS - 1)
+
+        assertEquals(emptyList(), locationRepository.queries)
+
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf("Medan"), locationRepository.queries)
+        assertEquals(listOf(medan), viewModel.searchState.value.results)
+    }
+
+    @Test
+    fun `search with one character does not call the API`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onQueryChange("M")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(emptyList(), locationRepository.queries)
+        assertEquals(emptyList(), viewModel.searchState.value.results)
+    }
+
+    @Test
+    fun `search without results marks the result as empty`() = runTest(testDispatcher) {
+        locationRepository.result = Result.success(emptyList())
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onQueryChange("Xyzabc")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(viewModel.searchState.value.isEmptyResult)
+    }
+
+    @Test
+    fun `search failure shows an error message`() = runTest(testDispatcher) {
+        locationRepository.result = Result.failure(RuntimeException("Pencarian lokasi gagal"))
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onQueryChange("Medan")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("Pencarian lokasi gagal", viewModel.searchState.value.errorMessage)
+    }
+
+    @Test
+    fun `selectLocation loads weather, saves it and clears the search`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onQueryChange("Medan")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.selectLocation(medan)
         testDispatcher.scheduler.advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertIs<WeatherUiState.Success>(state)
-        assertEquals(fakeWeather, state.weather)
+        assertEquals("Kota Medan", state.locationName)
+        assertEquals(3.58333 to 98.66667, weatherRepository.requests.last())
+        assertEquals(medan, lastLocationStore.location)
+        assertEquals("", viewModel.searchState.value.query)
+        assertEquals(emptyList(), viewModel.searchState.value.results)
+    }
+
+    @Test
+    fun `retry uses the selected location`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.selectLocation(medan)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.retry()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3.58333 to 98.66667, weatherRepository.requests.last())
     }
 
     @Test
     fun `WeatherViewModelFactory creates WeatherViewModel correctly`() {
-        val repository = FakeWeatherRepository(
-            Result.success(Weather(0.0, 0.0, 0.0, 0))
+        val factory = WeatherViewModelFactory(
+            GetWeatherUseCase(weatherRepository),
+            SearchLocationUseCase(locationRepository),
+            lastLocationStore
         )
-        val useCase = GetWeatherUseCase(repository)
-        val factory = WeatherViewModelFactory(useCase)
 
         val viewModel = factory.create(WeatherViewModel::class.java)
         assertNotNull(viewModel)
@@ -130,11 +230,11 @@ class WeatherViewModelTest {
 
     @Test
     fun `WeatherViewModelFactory throws on unknown class`() {
-        val repository = FakeWeatherRepository(
-            Result.success(Weather(0.0, 0.0, 0.0, 0))
+        val factory = WeatherViewModelFactory(
+            GetWeatherUseCase(weatherRepository),
+            SearchLocationUseCase(locationRepository),
+            lastLocationStore
         )
-        val useCase = GetWeatherUseCase(repository)
-        val factory = WeatherViewModelFactory(useCase)
 
         class UnknownViewModel : androidx.lifecycle.ViewModel()
 
@@ -146,9 +246,37 @@ class WeatherViewModelTest {
     private class FakeWeatherRepository(
         var result: Result<Weather>
     ) : WeatherRepository {
+        val requests = mutableListOf<Pair<Double, Double>>()
+
         override suspend fun getForecast(
             latitude: Double,
             longitude: Double
-        ): Result<Weather> = result
+        ): Result<Weather> {
+            requests += latitude to longitude
+            return result
+        }
+    }
+
+    private class FakeLocationRepository(
+        var result: Result<List<Location>>
+    ) : LocationRepository {
+        val queries = mutableListOf<String>()
+
+        override suspend fun searchLocation(
+            query: String
+        ): Result<List<Location>> {
+            queries += query
+            return result
+        }
+    }
+
+    private class FakeLastLocationStore : LastLocationStore {
+        var location: Location? = null
+
+        override suspend fun getLastLocation(): Location? = location
+
+        override suspend fun saveLastLocation(location: Location) {
+            this.location = location
+        }
     }
 }
