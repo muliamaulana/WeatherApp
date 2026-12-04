@@ -21,9 +21,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.muliamaulana.weatherapp.domain.model.mapWeatherCode
 import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
 import com.muliamaulana.weatherapp.presentation.weather.WeatherBackgroundGradient
-import com.muliamaulana.weatherapp.presentation.weather.mapWeatherCode
 
 @Composable
 fun DailyForecastRow(

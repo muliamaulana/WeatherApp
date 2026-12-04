@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.muliamaulana.weatherapp.domain.model.mapWeatherCode
 import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastRow
 import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastUiModel
 import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme

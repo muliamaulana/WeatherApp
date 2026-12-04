@@ -3,11 +3,13 @@ import SharedLogic
 
 @main
 struct iOSApp: App {
-    private let weatherService = WeatherService.companion.create()
+    @StateObject private var weatherObservable = WeatherObservable(
+        service: WeatherService.companion.create()
+    )
 
     var body: some Scene {
         WindowGroup {
-            ContentView(service: weatherService)
+            CurrentWeatherView(observable: weatherObservable)
         }
     }
 }

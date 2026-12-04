@@ -1,4 +1,4 @@
-package com.muliamaulana.weatherapp.presentation.weather
+package com.muliamaulana.weatherapp.domain.model
 
 data class WeatherCondition(
     val description: String,

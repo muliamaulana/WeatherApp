@@ -32,11 +32,11 @@ import androidx.compose.ui.unit.sp
 import com.muliamaulana.weatherapp.R
 import com.muliamaulana.weatherapp.domain.model.DailyForecast
 import com.muliamaulana.weatherapp.domain.model.Weather
+import com.muliamaulana.weatherapp.domain.model.mapWeatherCode
 import com.muliamaulana.weatherapp.presentation.WeatherUiState
 import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
 import com.muliamaulana.weatherapp.presentation.weather.ErrorContent
 import com.muliamaulana.weatherapp.presentation.weather.LoadingContent
-import com.muliamaulana.weatherapp.presentation.weather.mapWeatherCode
 import com.muliamaulana.weatherapp.presentation.weather.weatherBackgroundGradient
 
 @Composable
