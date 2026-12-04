@@ -2,32 +2,46 @@ import SwiftUI
 import SharedLogic
 
 struct ContentView: View {
-    @State private var showContent = false
-    var body: some View {
-        VStack {
-            Button("Click me!") {
-                withAnimation {
-                    showContent = !showContent
-                }
-            }
+    let service: WeatherService
 
-            if showContent {
-                VStack(spacing: 16) {
-                    Image(systemName: "swift")
-                        .font(.system(size: 200))
-                        .foregroundColor(.accentColor)
-                    Text("SwiftUI: \(Greeting().greet())")
+    @State private var weather: Weather?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(spacing: 16) {
+            if let weather {
+                WeatherSummaryView(weather: weather)
+            } else if let errorMessage {
+                Text(errorMessage)
+                    .multilineTextAlignment(.center)
+                Button("Coba Lagi") {
+                    Task {
+                        await loadWeather()
+                    }
                 }
-                .transition(.move(edge: .top).combined(with: .opacity))
+            } else {
+                ProgressView()
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding()
+        .task {
+            await loadWeather()
+        }
+    }
+
+    private func loadWeather() async {
+        errorMessage = nil
+        do {
+            weather = try await service.getWeather(
+                latitude: -6.2088,
+                longitude: 106.8456
+            )
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }
 
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
-    }
+#Preview {
+    ContentView(service: WeatherService.companion.create())
 }
