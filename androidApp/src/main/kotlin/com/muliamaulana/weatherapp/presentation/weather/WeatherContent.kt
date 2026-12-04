@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,10 +21,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastRow
+import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastUiModel
+import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
 
 @Composable
 fun WeatherContent(
     weather: CurrentWeatherUiModel,
+    onForecastClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val condition = mapWeatherCode(
@@ -67,7 +71,7 @@ fun WeatherContent(
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement .spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             WeatherInfoCard(
                 title = "Kelembapan",
@@ -80,13 +84,33 @@ fun WeatherContent(
                 modifier = Modifier.weight(1f)
             )
         }
+
+        if (weather.dailyForecasts.isNotEmpty()) {
+            Spacer(
+                modifier = Modifier.height(24.dp)
+            )
+            DailyForecastRow(
+                forecasts = weather.dailyForecasts
+            )
+            Spacer(
+                modifier = Modifier.height(8.dp)
+            )
+            TextButton(
+                onClick = onForecastClick
+            ) {
+                Text(
+                    text = "Lihat detail 7 hari",
+                    color = Color.White
+                )
+            }
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun WeatherContentPreview() {
-    MaterialTheme {
+    WeatherAppTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -98,8 +122,18 @@ private fun WeatherContentPreview() {
                     temperature = 30.5,
                     weatherCode = 1,
                     humidity = 75,
-                    windSpeed = 12.0
-                )
+                    windSpeed = 12.0,
+                    dailyForecasts = listOf(
+                        DailyForecastUiModel(
+                            date = "2026-12-04",
+                            dayLabel = "Hari ini",
+                            weatherCode = 95,
+                            temperatureMax = 31.0,
+                            temperatureMin = 24.3
+                        )
+                    )
+                ),
+                onForecastClick = {}
             )
         }
     }

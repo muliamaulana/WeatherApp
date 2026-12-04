@@ -7,6 +7,7 @@ import com.muliamaulana.weatherapp.domain.repository.LocationRepository
 import com.muliamaulana.weatherapp.domain.repository.WeatherRepository
 import com.muliamaulana.weatherapp.domain.usecase.GetWeatherUseCase
 import com.muliamaulana.weatherapp.domain.usecase.SearchLocationUseCase
+import com.muliamaulana.weatherapp.presentation.search.SearchUiState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -201,6 +202,18 @@ class WeatherViewModelTest {
         assertEquals(medan, lastLocationStore.location)
         assertEquals("", viewModel.searchState.value.query)
         assertEquals(emptyList(), viewModel.searchState.value.results)
+    }
+
+    @Test
+    fun `clearSearch empties the query and results`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onQueryChange("Medan")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.clearSearch()
+
+        assertEquals(SearchUiState(), viewModel.searchState.value)
     }
 
     @Test

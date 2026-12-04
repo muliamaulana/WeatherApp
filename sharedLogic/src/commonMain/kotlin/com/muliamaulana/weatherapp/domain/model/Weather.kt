@@ -6,5 +6,6 @@ data class Weather(
     val temperature: Double,
     val weatherCode: Int,
     val humidity: Int = 0,
-    val windSpeed: Double = 0.0
+    val windSpeed: Double = 0.0,
+    val dailyForecasts: List<DailyForecast> = emptyList()
 )

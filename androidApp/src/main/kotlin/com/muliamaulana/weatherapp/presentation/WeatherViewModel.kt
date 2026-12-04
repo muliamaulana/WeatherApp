@@ -92,9 +92,13 @@ class WeatherViewModel(
         }
     }
 
-    fun selectLocation(location: Location) {
+    fun clearSearch() {
         searchJob?.cancel()
         _searchState.value = SearchUiState()
+    }
+
+    fun selectLocation(location: Location) {
+        clearSearch()
 
         currentLocation = location
         loadWeather(location)

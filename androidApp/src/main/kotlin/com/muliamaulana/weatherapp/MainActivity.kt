@@ -7,7 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.muliamaulana.weatherapp.presentation.WeatherViewModel
 import com.muliamaulana.weatherapp.presentation.WeatherViewModelFactory
-import com.muliamaulana.weatherapp.presentation.weather.WeatherRoute
+import com.muliamaulana.weatherapp.presentation.navigation.WeatherNavHost
+import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -20,9 +21,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            WeatherRoute(
-                viewModel = weatherViewModel
-            )
+            WeatherAppTheme {
+                WeatherNavHost(
+                    viewModel = weatherViewModel
+                )
+            }
         }
     }
 }

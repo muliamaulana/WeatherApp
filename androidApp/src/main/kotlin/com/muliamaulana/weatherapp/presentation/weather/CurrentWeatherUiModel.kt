@@ -1,13 +1,16 @@
 package com.muliamaulana.weatherapp.presentation.weather
 
 import com.muliamaulana.weatherapp.domain.model.Weather
+import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastUiModel
+import com.muliamaulana.weatherapp.presentation.forecast.toUiModels
 
 data class CurrentWeatherUiModel(
     val locationName: String,
     val temperature: Double,
     val weatherCode: Int,
     val humidity: Int,
-    val windSpeed: Double
+    val windSpeed: Double,
+    val dailyForecasts: List<DailyForecastUiModel> = emptyList()
 )
 
 fun Weather.toUiModel(locationName: String): CurrentWeatherUiModel {
@@ -16,6 +19,7 @@ fun Weather.toUiModel(locationName: String): CurrentWeatherUiModel {
         temperature = temperature,
         weatherCode = weatherCode,
         humidity = humidity,
-        windSpeed = windSpeed
+        windSpeed = windSpeed,
+        dailyForecasts = dailyForecasts.toUiModels()
     )
 }
