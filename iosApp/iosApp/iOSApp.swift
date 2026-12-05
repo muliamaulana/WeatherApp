@@ -4,7 +4,7 @@ import SharedLogic
 @main
 struct iOSApp: App {
     @StateObject private var weatherObservable = WeatherObservable(
-        service: WeatherService.companion.create(),
+        service: KoinHelper.shared.weatherService(),
         lastLocationStore: UserDefaultsLastLocationStore()
     )
 

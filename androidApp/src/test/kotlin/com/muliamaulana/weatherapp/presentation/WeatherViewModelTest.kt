@@ -18,9 +18,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -227,33 +225,6 @@ class WeatherViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(3.58333 to 98.66667, weatherRepository.requests.last())
-    }
-
-    @Test
-    fun `WeatherViewModelFactory creates WeatherViewModel correctly`() {
-        val factory = WeatherViewModelFactory(
-            GetWeatherUseCase(weatherRepository),
-            SearchLocationUseCase(locationRepository),
-            lastLocationStore
-        )
-
-        val viewModel = factory.create(WeatherViewModel::class.java)
-        assertNotNull(viewModel)
-    }
-
-    @Test
-    fun `WeatherViewModelFactory throws on unknown class`() {
-        val factory = WeatherViewModelFactory(
-            GetWeatherUseCase(weatherRepository),
-            SearchLocationUseCase(locationRepository),
-            lastLocationStore
-        )
-
-        class UnknownViewModel : androidx.lifecycle.ViewModel()
-
-        assertFailsWith<IllegalArgumentException> {
-            factory.create(UnknownViewModel::class.java)
-        }
     }
 
     private class FakeWeatherRepository(

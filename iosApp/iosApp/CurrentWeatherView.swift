@@ -63,7 +63,7 @@ struct CurrentWeatherView: View {
 #Preview {
     CurrentWeatherView(
         observable: WeatherObservable(
-            service: WeatherService.companion.create(),
+            service: KoinHelper.shared.weatherService(),
             lastLocationStore: UserDefaultsLastLocationStore()
         )
     )

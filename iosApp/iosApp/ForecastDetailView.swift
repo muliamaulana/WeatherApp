@@ -103,7 +103,7 @@ private struct ForecastListItem: View {
     NavigationStack {
         ForecastDetailView(
             observable: WeatherObservable(
-                service: WeatherService.companion.create(),
+                service: KoinHelper.shared.weatherService(),
                 lastLocationStore: UserDefaultsLastLocationStore()
             )
         )

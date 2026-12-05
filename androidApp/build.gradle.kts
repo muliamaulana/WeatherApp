@@ -21,6 +21,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.koin.android)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.compose.uiToolingPreview)
@@ -29,6 +30,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.koin.test)
 }
 
 android {

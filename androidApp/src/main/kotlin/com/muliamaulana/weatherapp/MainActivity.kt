@@ -4,17 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.viewModels
 import com.muliamaulana.weatherapp.presentation.WeatherViewModel
-import com.muliamaulana.weatherapp.presentation.WeatherViewModelFactory
 import com.muliamaulana.weatherapp.presentation.navigation.WeatherNavHost
 import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
 
-    private val weatherViewModel: WeatherViewModel by viewModels {
-        WeatherViewModelFactory.create(applicationContext)
-    }
+    private val weatherViewModel: WeatherViewModel by viewModel()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
