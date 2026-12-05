@@ -1,5 +1,6 @@
 package com.muliamaulana.weatherapp.data.repository
 
+import com.muliamaulana.weatherapp.data.local.createTestLocalDataSource
 import com.muliamaulana.weatherapp.data.network.WeatherApiClient
 import com.muliamaulana.weatherapp.domain.model.Weather
 import io.ktor.client.HttpClient
@@ -50,7 +51,7 @@ class WeatherRepositoryImplTest {
 
         try {
             val api = WeatherApiClient(httpClient)
-            val repository = WeatherRepositoryImpl(api)
+            val repository = WeatherRepositoryImpl(api, createTestLocalDataSource())
 
             val result = repository.getForecast(
                 latitude = -6.2,
@@ -98,7 +99,7 @@ class WeatherRepositoryImplTest {
 
         try {
             val api = WeatherApiClient(httpClient)
-            val repository = WeatherRepositoryImpl(api)
+            val repository = WeatherRepositoryImpl(api, createTestLocalDataSource())
 
             val result = repository.getForecast(
                 latitude = -6.2,

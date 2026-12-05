@@ -49,6 +49,13 @@ fun WeatherContent(
             color = Color.White,
             textAlign = TextAlign.Center
         )
+        weather.offlineLabel?.let { label ->
+            Text(
+                text = label,
+                fontSize = 14.sp,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+        }
         Spacer(
             modifier = Modifier.height(24.dp)
         )

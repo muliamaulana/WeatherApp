@@ -1,5 +1,6 @@
 package com.muliamaulana.weatherapp.data.repository
 
+import com.muliamaulana.weatherapp.data.local.createTestLocalDataSource
 import com.muliamaulana.weatherapp.data.network.GeocodingApiClient
 import com.muliamaulana.weatherapp.data.network.NetworkException
 import com.muliamaulana.weatherapp.data.network.WeatherApiClient
@@ -24,7 +25,7 @@ class NetworkErrorTest {
     fun `getForecast returns NetworkException when offline`() = runTest {
         val httpClient = offlineClient()
         try {
-            val repository = WeatherRepositoryImpl(WeatherApiClient(httpClient))
+            val repository = WeatherRepositoryImpl(WeatherApiClient(httpClient), createTestLocalDataSource())
 
             val result = repository.getForecast(
                 latitude = -6.2,

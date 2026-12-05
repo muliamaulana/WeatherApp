@@ -1,6 +1,7 @@
 package com.muliamaulana.weatherapp.presentation.weather
 
 import com.muliamaulana.weatherapp.domain.model.Weather
+import com.muliamaulana.weatherapp.domain.util.formatOfflineLabel
 import com.muliamaulana.weatherapp.presentation.forecast.DailyForecastUiModel
 import com.muliamaulana.weatherapp.presentation.forecast.toUiModels
 
@@ -10,7 +11,8 @@ data class CurrentWeatherUiModel(
     val weatherCode: Int,
     val humidity: Int,
     val windSpeed: Double,
-    val dailyForecasts: List<DailyForecastUiModel> = emptyList()
+    val dailyForecasts: List<DailyForecastUiModel> = emptyList(),
+    val offlineLabel: String? = null
 )
 
 fun Weather.toUiModel(locationName: String): CurrentWeatherUiModel {
@@ -20,6 +22,7 @@ fun Weather.toUiModel(locationName: String): CurrentWeatherUiModel {
         weatherCode = weatherCode,
         humidity = humidity,
         windSpeed = windSpeed,
-        dailyForecasts = dailyForecasts.toUiModels()
+        dailyForecasts = dailyForecasts.toUiModels(),
+        offlineLabel = cachedAt?.let { formatOfflineLabel(it) }
     )
 }

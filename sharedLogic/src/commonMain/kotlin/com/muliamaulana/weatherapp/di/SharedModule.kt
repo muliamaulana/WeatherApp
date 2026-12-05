@@ -1,5 +1,7 @@
 package com.muliamaulana.weatherapp.di
 
+import com.muliamaulana.weatherapp.data.local.WeatherDatabase
+import com.muliamaulana.weatherapp.data.local.WeatherLocalDataSource
 import com.muliamaulana.weatherapp.data.network.GeocodingApiClient
 import com.muliamaulana.weatherapp.data.network.WeatherApiClient
 import com.muliamaulana.weatherapp.data.repository.LocationRepositoryImpl
@@ -18,7 +20,9 @@ val sharedModule = module {
     single { createHttpClient() }
     single { WeatherApiClient(get()) }
     single { GeocodingApiClient(get()) }
-    single<WeatherRepository> { WeatherRepositoryImpl(get()) }
+    single { WeatherDatabase(get()) }
+    single { WeatherLocalDataSource(get()) }
+    single<WeatherRepository> { WeatherRepositoryImpl(get(), get()) }
     single<LocationRepository> { LocationRepositoryImpl(get()) }
     factory { GetWeatherUseCase(get()) }
     factory { SearchLocationUseCase(get()) }
@@ -28,7 +32,7 @@ fun initKoin(
     appDeclaration: KoinAppDeclaration = {}
 ): KoinApplication {
     return startKoin {
+        modules(sharedModule, platformModule())
         appDeclaration()
-        modules(sharedModule)
     }
 }

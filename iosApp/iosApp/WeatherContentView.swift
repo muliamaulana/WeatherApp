@@ -23,6 +23,11 @@ struct WeatherContentView: View {
                     Text(locationName)
                         .font(.title2.weight(.semibold))
                         .multilineTextAlignment(.center)
+                    if let cachedAt = weather.cachedAt {
+                        Text(OfflineLabelKt.formatOfflineLabel(cachedAt: cachedAt.int64Value))
+                            .font(.subheadline)
+                            .opacity(0.85)
+                    }
                     Text(condition.icon)
                         .font(.system(size: iconSize))
                         .padding(.top, 24)
@@ -81,7 +86,8 @@ struct WeatherContentView: View {
                             temperatureMax: 31.0,
                             temperatureMin: 24.3
                         )
-                    ]
+                    ],
+                    cachedAt: nil
                 ),
                 locationName: "Jakarta"
             )
