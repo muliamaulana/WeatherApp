@@ -27,6 +27,7 @@ import com.muliamaulana.weatherapp.presentation.theme.WeatherAppTheme
 fun CurrentWeatherScreen(
     state: WeatherUiState,
     onSearchClick: () -> Unit,
+    onMyLocationClick: () -> Unit,
     onForecastClick: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
@@ -67,6 +68,15 @@ fun CurrentWeatherScreen(
                 .padding(8.dp),
             horizontalArrangement = Arrangement.End
         ) {
+            IconButton(
+                onClick = onMyLocationClick
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_my_location),
+                    contentDescription = "Gunakan lokasi saya",
+                    tint = Color.White
+                )
+            }
             IconButton(
                 onClick = onSearchClick
             ) {
@@ -111,6 +121,7 @@ private fun CurrentWeatherScreenPreview() {
                 locationName = "Jakarta"
             ),
             onSearchClick = {},
+            onMyLocationClick = {},
             onForecastClick = {},
             onRetry = {}
         )

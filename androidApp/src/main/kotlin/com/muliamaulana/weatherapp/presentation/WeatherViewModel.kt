@@ -3,6 +3,8 @@ package com.muliamaulana.weatherapp.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.muliamaulana.weatherapp.data.local.LastLocationStore
+import com.muliamaulana.weatherapp.domain.location.LocationPermissionException
+import com.muliamaulana.weatherapp.domain.location.LocationProvider
 import com.muliamaulana.weatherapp.domain.model.Location
 import com.muliamaulana.weatherapp.domain.usecase.GetWeatherUseCase
 import com.muliamaulana.weatherapp.domain.usecase.SearchLocationUseCase
@@ -18,7 +20,8 @@ import kotlinx.coroutines.launch
 class WeatherViewModel(
     private val getWeatherUseCase: GetWeatherUseCase,
     private val searchLocationUseCase: SearchLocationUseCase,
-    private val lastLocationStore: LastLocationStore
+    private val lastLocationStore: LastLocationStore,
+    private val locationProvider: LocationProvider
 ) : ViewModel() {
 
     private val _uiState =
@@ -34,6 +37,11 @@ class WeatherViewModel(
 
     val searchState: StateFlow<SearchUiState> =
         _searchState.asStateFlow()
+
+    private val _locationMessage = MutableStateFlow<String?>(null)
+
+    val locationMessage: StateFlow<String?> =
+        _locationMessage.asStateFlow()
 
     private var currentLocation: Location = DEFAULT_LOCATION
     private var weatherJob: Job? = null
@@ -106,6 +114,25 @@ class WeatherViewModel(
         viewModelScope.launch {
             lastLocationStore.saveLastLocation(location)
         }
+    }
+
+    fun useCurrentLocation() {
+        viewModelScope.launch {
+            locationProvider.getCurrentLocation()
+                .onSuccess { location ->
+                    selectLocation(location)
+                }.onFailure { error ->
+                    _locationMessage.value = error.message ?: "Gagal mendapatkan lokasi"
+                }
+        }
+    }
+
+    fun onLocationPermissionDenied() {
+        _locationMessage.value = LocationPermissionException().message
+    }
+
+    fun onLocationMessageShown() {
+        _locationMessage.value = null
     }
 
     private fun loadWeather(location: Location) {

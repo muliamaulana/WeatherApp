@@ -1,6 +1,9 @@
 package com.muliamaulana.weatherapp.ios
 
 import com.muliamaulana.weatherapp.data.network.NetworkException
+import com.muliamaulana.weatherapp.domain.location.LocationPermissionException
+import com.muliamaulana.weatherapp.domain.location.LocationProvider
+import com.muliamaulana.weatherapp.domain.location.gpsLocation
 import com.muliamaulana.weatherapp.domain.model.Location
 import com.muliamaulana.weatherapp.domain.model.Weather
 import com.muliamaulana.weatherapp.domain.repository.LocationRepository
@@ -43,6 +46,12 @@ class WeatherServiceTest {
         }
     }
 
+    private class FakeLocationProvider(
+        private val result: Result<Location>
+    ) : LocationProvider {
+        override suspend fun getCurrentLocation(): Result<Location> = result
+    }
+
     private val medan = Location(
         id = 1214520,
         name = "Kota Medan",
@@ -58,10 +67,14 @@ class WeatherServiceTest {
         ),
         locationRepository: LocationRepository = FakeLocationRepository(
             Result.success(emptyList())
+        ),
+        locationProvider: LocationProvider = FakeLocationProvider(
+            Result.success(gpsLocation(-6.2088, 106.8456))
         )
     ) = WeatherService(
         getWeatherUseCase = GetWeatherUseCase(weatherRepository),
-        searchLocationUseCase = SearchLocationUseCase(locationRepository)
+        searchLocationUseCase = SearchLocationUseCase(locationRepository),
+        locationProvider = locationProvider
     )
 
     @Test
@@ -133,5 +146,28 @@ class WeatherServiceTest {
         }
 
         assertEquals(error.message, thrown.message)
+    }
+
+    @Test
+    fun `getCurrentLocation returns the GPS location`() = runTest {
+        val gps = gpsLocation(3.583333, 98.666667)
+        val service = createService(
+            locationProvider = FakeLocationProvider(Result.success(gps))
+        )
+
+        assertEquals(gps, service.getCurrentLocation())
+    }
+
+    @Test
+    fun `getCurrentLocation throws when the permission is missing`() = runTest {
+        val service = createService(
+            locationProvider = FakeLocationProvider(
+                Result.failure(LocationPermissionException())
+            )
+        )
+
+        assertFailsWith<LocationPermissionException> {
+            service.getCurrentLocation()
+        }
     }
 }

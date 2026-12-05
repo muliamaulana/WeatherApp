@@ -18,6 +18,8 @@ ktor = "3.3.0"
 kotlinx-coroutines = "1.10.2"
 koin = "4.2.2"
 sqldelight = "2.4.1"
+play-services-location = "21.4.0"
+androidx-work = "2.12.0"
 kotlinx-datetime = "0.8.0"
 desugar-jdk-libs = "2.1.5"
 material3 = "1.12.0-alpha03"
@@ -58,6 +60,9 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 sqldelight-android-driver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-native-driver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
+play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "kotlinx-coroutines" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidx-work" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

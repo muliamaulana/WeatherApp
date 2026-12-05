@@ -5,6 +5,7 @@ import SharedLogic
 final class WeatherObservable: ObservableObject {
     @Published private(set) var state: WeatherUiState = .loading
     @Published private(set) var searchState = SearchUiState()
+    @Published var locationMessage: String?
 
     private let service: WeatherService
     private let lastLocationStore: LastLocationStore
@@ -87,6 +88,15 @@ final class WeatherObservable: ObservableObject {
 
         Task {
             await loadWeather()
+        }
+    }
+
+    func useCurrentLocation() async {
+        do {
+            let location = try await service.getCurrentLocation()
+            selectLocation(location)
+        } catch {
+            locationMessage = error.localizedDescription
         }
     }
 

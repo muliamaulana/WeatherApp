@@ -18,7 +18,8 @@ val androidModule = module {
         WeatherViewModel(
             getWeatherUseCase = get(),
             searchLocationUseCase = get(),
-            lastLocationStore = get()
+            lastLocationStore = get(),
+            locationProvider = get()
         )
     }
 }

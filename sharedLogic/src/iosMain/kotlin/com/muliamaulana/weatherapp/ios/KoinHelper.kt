@@ -7,7 +7,7 @@ import org.koin.dsl.module
 import org.koin.mp.KoinPlatform
 
 val iosModule = module {
-    factory { WeatherService(get(), get()) }
+    factory { WeatherService(get(), get(), get()) }
 }
 
 object KoinHelper : KoinComponent {

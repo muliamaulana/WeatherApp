@@ -36,6 +36,16 @@ struct CurrentWeatherView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        Task {
+                            await observable.useCurrentLocation()
+                        }
+                    } label: {
+                        Image(systemName: "location")
+                    }
+                    .accessibilityLabel("Gunakan lokasi saya")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         observable.clearSearch()
                         isSearchPresented = true
                     } label: {
@@ -50,6 +60,17 @@ struct CurrentWeatherView: View {
                     ForecastDetailView(observable: observable)
                 }
             }
+        }
+        .alert(
+            "Lokasi",
+            isPresented: Binding(
+                get: { observable.locationMessage != nil },
+                set: { if !$0 { observable.locationMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(observable.locationMessage ?? "")
         }
         .sheet(isPresented: $isSearchPresented) {
             SearchLocationView(observable: observable)

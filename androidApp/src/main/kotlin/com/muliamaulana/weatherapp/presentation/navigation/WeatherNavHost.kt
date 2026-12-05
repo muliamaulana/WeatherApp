@@ -1,7 +1,13 @@
 package com.muliamaulana.weatherapp.presentation.navigation
 
+import android.Manifest
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -17,6 +23,27 @@ fun WeatherNavHost(
     viewModel: WeatherViewModel,
     navController: NavHostController = rememberNavController()
 ) {
+    val context = LocalContext.current
+    val locationMessage by viewModel.locationMessage
+        .collectAsStateWithLifecycle()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            viewModel.useCurrentLocation()
+        } else {
+            viewModel.onLocationPermissionDenied()
+        }
+    }
+
+    LaunchedEffect(locationMessage) {
+        locationMessage?.let { message ->
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            viewModel.onLocationMessageShown()
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = HomeRoute
@@ -30,6 +57,9 @@ fun WeatherNavHost(
                 onSearchClick = {
                     viewModel.clearSearch()
                     navController.navigate(SearchRoute)
+                },
+                onMyLocationClick = {
+                    permissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 },
                 onForecastClick = {
                     navController.navigate(ForecastRoute)

@@ -1,6 +1,10 @@
 package com.muliamaulana.weatherapp.presentation
 
 import com.muliamaulana.weatherapp.data.local.LastLocationStore
+import com.muliamaulana.weatherapp.domain.location.GPS_LOCATION_NAME
+import com.muliamaulana.weatherapp.domain.location.LocationPermissionException
+import com.muliamaulana.weatherapp.domain.location.LocationProvider
+import com.muliamaulana.weatherapp.domain.location.gpsLocation
 import com.muliamaulana.weatherapp.domain.model.Location
 import com.muliamaulana.weatherapp.domain.model.Weather
 import com.muliamaulana.weatherapp.domain.repository.LocationRepository
@@ -19,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,9 +50,11 @@ class WeatherViewModelTest {
     private lateinit var weatherRepository: FakeWeatherRepository
     private lateinit var locationRepository: FakeLocationRepository
     private lateinit var lastLocationStore: FakeLastLocationStore
+    private lateinit var locationProvider: FakeLocationProvider
 
     @Before
     fun setUp() {
+        locationProvider = FakeLocationProvider(Result.success(gpsLocation(3.583333, 98.666667)))
         Dispatchers.setMain(testDispatcher)
         weatherRepository = FakeWeatherRepository(Result.success(fakeWeather))
         locationRepository = FakeLocationRepository(Result.success(listOf(medan)))
@@ -63,7 +70,8 @@ class WeatherViewModelTest {
         return WeatherViewModel(
             getWeatherUseCase = GetWeatherUseCase(weatherRepository),
             searchLocationUseCase = SearchLocationUseCase(locationRepository),
-            lastLocationStore = lastLocationStore
+            lastLocationStore = lastLocationStore,
+            locationProvider = locationProvider
         )
     }
 
@@ -225,6 +233,52 @@ class WeatherViewModelTest {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(3.58333 to 98.66667, weatherRepository.requests.last())
+    }
+
+    @Test
+    fun `useCurrentLocation loads weather for the GPS position and saves it`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.useCurrentLocation()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        val state = viewModel.uiState.value
+        assertIs<WeatherUiState.Success>(state)
+        assertEquals(GPS_LOCATION_NAME, state.locationName)
+        assertEquals(3.58 to 98.67, weatherRepository.requests.last())
+        assertEquals(GPS_LOCATION_NAME, lastLocationStore.location?.name)
+    }
+
+    @Test
+    fun `useCurrentLocation without permission shows a message and keeps the weather`() = runTest(testDispatcher) {
+        locationProvider.result = Result.failure(LocationPermissionException())
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.useCurrentLocation()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(LocationPermissionException().message, viewModel.locationMessage.value)
+        assertEquals(1, weatherRepository.requests.size)
+        assertIs<WeatherUiState.Success>(viewModel.uiState.value)
+    }
+
+    @Test
+    fun `onLocationMessageShown clears the message`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.onLocationPermissionDenied()
+
+        viewModel.onLocationMessageShown()
+
+        assertNull(viewModel.locationMessage.value)
+    }
+
+    private class FakeLocationProvider(
+        var result: Result<Location>
+    ) : LocationProvider {
+        override suspend fun getCurrentLocation(): Result<Location> = result
     }
 
     private class FakeWeatherRepository(
