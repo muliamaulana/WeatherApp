@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Unit test & build Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+
+      - name: Unit test sharedLogic (Android host) dan androidApp
+        run: ./gradlew :sharedLogic:testAndroidHostTest :androidApp:testDebugUnitTest
+
+      - name: Build APK debug
+        run: ./gradlew :androidApp:assembleDebug
+
+      - name: Simpan laporan test
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: unit-test-reports
+          path: |
+            sharedLogic/build/reports/tests
+            androidApp/build/reports/tests
+
+  android-ui-tests:
+    name: UI test Android (Compose Testing)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+
+      - name: Aktifkan KVM untuk emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Jalankan UI test di emulator
+        uses: reactivecircus/android-emulator-runner@v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: ./gradlew :androidApp:connectedDebugAndroidTest
+
+      - name: Simpan laporan test
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: android-ui-test-reports
+          path: androidApp/build/reports/androidTests
+
+  ios-tests:
+    name: Test iOS (sharedLogic + XCTest)
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6.5.0
+
+      - name: Unit test sharedLogic di iOS Simulator
+        run: ./gradlew :sharedLogic:iosSimulatorArm64Test
+
+      - name: Pilih iPhone Simulator
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          echo "SIMULATOR_ID=$UDID" >> "$GITHUB_ENV"
+          echo "Simulator: $UDID"
+
+      - name: UI test iOS (XCTest)
+        run: |
+          xcodebuild test \
+            -project iosApp/iosApp.xcodeproj \
+            -scheme iosAppUITests \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -resultBundlePath build/ios-ui-tests.xcresult \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Simpan hasil test
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ios-ui-test-results
+          path: build/ios-ui-tests.xcresult
