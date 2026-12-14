@@ -146,7 +146,9 @@ class CurrentWeatherScreenTest {
             onForecastClick = { forecastClicks++ }
         )
 
-        composeRule.onNodeWithText("Lihat detail 7 hari").performClick()
+        composeRule.onNodeWithText("Lihat detail 7 hari")
+            .assertIsDisplayed()
+            .performClick()
 
         assertEquals(1, forecastClicks)
     }
