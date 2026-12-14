@@ -65,6 +65,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
+          profile: pixel_7_pro
           script: ./gradlew :androidApp:connectedDebugAndroidTest
 
       - name: Simpan laporan test
